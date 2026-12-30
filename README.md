@@ -131,5 +131,5 @@ and worked examples.
 Copyright (C) 2024-2026 Jacob O. Wobbrock
 
 multpois is licensed under the GNU General Public License,
-version 2 or later (GPL-2.0-or-later). See [LICENSE](LICENSE)
+version 2 or later (GPL-2.0-or-later). See [LICENSE](https://github.com/wobbrock/multpois/blob/main/LICENSE)
 for details.
