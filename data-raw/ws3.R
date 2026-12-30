@@ -1,5 +1,5 @@
-## code to prepare `.\inst\extdata\ws3.csv` dataset goes here
-ws3 <- read.csv(".\\inst\\extdata\\ws3.csv")
+# Recreate the ws3 dataset from the package root.
+ws3 <- read.csv("inst/extdata/ws3.csv")
 ws3$PId = factor(ws3$PId)
 ws3$Y = factor(ws3$Y, levels=c("yes","no","maybe"))
 ws3$X1 = factor(ws3$X1)

@@ -1,8 +1,4 @@
-##
-## Data.R
-##
-## Author: Jacob O. Wobbrock
-##
+# Between-subjects and within-subjects data for the multpois package
 
 #' @title
 #' Between-subjects 2&times;2 design with dichotomous response data
@@ -28,15 +24,9 @@
 #'
 #' @keywords datasets
 #' @examples
-#' library(multpois)
 #' data(bs2, package="multpois")
-#'
-#' bs2$PId = factor(bs2$PId)
-#' bs2$Y = factor(bs2$Y, levels=c("yes","no"))
-#' bs2$X1 = factor(bs2$X1)
-#' bs2$X2 = factor(bs2$X2)
-#' contrasts(bs2$X1) <- "contr.sum"
-#' contrasts(bs2$X2) <- "contr.sum"
+#' levels(bs2$Y)
+#' contrasts(bs2$X1)
 #'
 #' m = glm.mp(Y ~ X1*X2, data=bs2)
 #' Anova.mp(m, type=3)
@@ -68,15 +58,9 @@ NULL
 #'
 #' @keywords datasets
 #' @examples
-#' library(multpois)
 #' data(bs3, package="multpois")
-#'
-#' bs3$PId = factor(bs3$PId)
-#' bs3$Y = factor(bs3$Y, levels=c("yes","no","maybe"))
-#' bs3$X1 = factor(bs3$X1)
-#' bs3$X2 = factor(bs3$X2)
-#' contrasts(bs3$X1) <- "contr.sum"
-#' contrasts(bs3$X2) <- "contr.sum"
+#' levels(bs3$Y)
+#' contrasts(bs3$X1)
 #'
 #' m = glm.mp(Y ~ X1*X2, data=bs3)
 #' Anova.mp(m, type=3)
@@ -108,15 +92,9 @@ NULL
 #'
 #' @keywords datasets
 #' @examples
-#' library(multpois)
 #' data(ws2, package="multpois")
-#'
-#' ws2$PId = factor(ws2$PId)
-#' ws2$Y = factor(ws2$Y, levels=c("yes","no"))
-#' ws2$X1 = factor(ws2$X1)
-#' ws2$X2 = factor(ws2$X2)
-#' contrasts(ws2$X1) <- "contr.sum"
-#' contrasts(ws2$X2) <- "contr.sum"
+#' levels(ws2$Y)
+#' contrasts(ws2$X1)
 #'
 #' m = glmer.mp(Y ~ X1*X2 + (1|PId), data=ws2)
 #' Anova.mp(m, type=3)
@@ -149,15 +127,9 @@ NULL
 #' @keywords datasets
 #' @examples
 #' \donttest{
-#' library(multpois)
 #' data(ws3, package="multpois")
-#'
-#' ws3$PId = factor(ws3$PId)
-#' ws3$Y = factor(ws3$Y, levels=c("yes","no","maybe"))
-#' ws3$X1 = factor(ws3$X1)
-#' ws3$X2 = factor(ws3$X2)
-#' contrasts(ws3$X1) <- "contr.sum"
-#' contrasts(ws3$X2) <- "contr.sum"
+#' levels(ws3$Y)
+#' contrasts(ws3$X1)
 #'
 #' m = glmer.mp(Y ~ X1*X2 + (1|PId), data=ws3)
 #' Anova.mp(m, type=3)
@@ -167,7 +139,7 @@ NULL
 NULL
 
 #' @title
-#' Mixed factorial 2&times;2 design with polytomous response data
+#' Mixed factorial 2&times;4 design with polytomous response data
 #'
 #' @description
 #' This synthetic long-format data set represents a survey of 40 respondents about their
@@ -197,19 +169,13 @@ NULL
 #' @keywords datasets
 #' @examples
 #' \donttest{
-#' library(multpois)
 #' data(icecream, package="multpois")
-#'
-#' icecream$PId = factor(icecream$PId)
-#' icecream$Pref = factor(icecream$Pref, levels=c("vanilla","chocolate","strawberry"))
-#' icecream$Age = factor(icecream$Age, levels=c("adult","child"))
-#' icecream$Season = factor(icecream$Season, levels=c("fall","winter","spring","summer"))
-#' contrasts(icecream$Age) <- "contr.sum"
-#' contrasts(icecream$Season) <- "contr.sum"
+#' levels(icecream$Pref)
+#' contrasts(icecream$Season)
 #'
 #' m = glmer.mp(Pref ~ Age*Season + (1|PId), data=icecream)
 #' Anova.mp(m, type=3)
-#' glmer.mp.con(m, pairwise ~ Age*Season, adjust="holm")
+#' glmer.mp.con(m, pairwise ~ Age | Season, adjust="holm")
 #' }
 #'
 NULL

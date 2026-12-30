@@ -21,15 +21,9 @@ and two factors \code{X1} and \code{X2}. The response has categories
 identifier. Each participant appears on only one row.
 }
 \examples{
-library(multpois)
 data(bs2, package="multpois")
-
-bs2$PId = factor(bs2$PId)
-bs2$Y = factor(bs2$Y, levels=c("yes","no"))
-bs2$X1 = factor(bs2$X1)
-bs2$X2 = factor(bs2$X2)
-contrasts(bs2$X1) <- "contr.sum"
-contrasts(bs2$X2) <- "contr.sum"
+levels(bs2$Y)
+contrasts(bs2$X1)
 
 m = glm.mp(Y ~ X1*X2, data=bs2)
 Anova.mp(m, type=3)

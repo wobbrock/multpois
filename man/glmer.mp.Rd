@@ -2,118 +2,94 @@
 % Please edit documentation in R/glmer.mp.R
 \name{glmer.mp}
 \alias{glmer.mp}
-\title{Multinomial-Poisson GLMM for nominal response data}
+\title{Fit a mixed multinomial logit model for repeated choices}
 \usage{
-glmer.mp(formula, data, ...)
+glmer.mp(
+  formula,
+  data,
+  ...,
+  subset = NULL,
+  weights = NULL,
+  na.action = getOption("na.action"),
+  contrasts = NULL,
+  control = NULL,
+  nAGQ = 1L
+)
 }
 \arguments{
-\item{formula}{A formula object in the style of, e.g., \code{Y ~ X1*X2 + (1|PId)}, where \code{X1} and
-\code{X2} are factors or predictors and \code{PId} is a factor serving as a subject identifier. The
-response \code{Y} must be of type \code{factor}. See the \code{formula} entry for \code{\link[lme4]{glmer}}.}
+\item{formula}{A formula such as \code{Y ~ X1 * X2 + (1 | PId)}. Use ordinary
+single-bar random intercepts or slopes, e.g. \code{(1 + x | PId)}.}
 
-\item{data}{A data frame in long-format. See the \code{data} entry for \code{\link[lme4]{glmer}}.}
+\item{data}{A data frame with one row per choice.}
 
-\item{...}{Additional arguments to be passed to \code{\link[lme4]{glmer}}. Most often, these additional
-arguments are used to specify alternate optimizers. (See \strong{Note}, below.) These additional arguments
-must not pass \code{formula}, \code{data}, or \code{family} arguments. See \code{\link[lme4]{glmer}} for
-valid arguments.}
+\item{...}{Reserved for future options. Unrecognized arguments are rejected.}
+
+\item{subset}{Optional logical or integer row selector evaluated in \code{data}.}
+
+\item{weights}{Optional positive integer frequency weights, one per choice.}
+
+\item{na.action}{Missing-data policy used by \code{\link[stats:model.frame]{stats::model.frame()}}.
+Applied to responses, predictors, grouping variables and frequency
+weights together after subsetting.}
+
+\item{contrasts}{Optional named list of predictor contrasts.}
+
+\item{control}{For binary responses, an optional \code{\link[lme4:glmerControl]{lme4::glmerControl()}}
+object. For three or more levels, use a list of BFGS control options
+for \code{\link[stats:optim]{stats::optim()}}. For the alternative optimizer, pass
+\code{lme4::glmerControl(optimizer = "bobyqa")}. Only \code{optimizer} and
+\code{optCtrl} from this object affect the multinomial fit.}
+
+\item{nAGQ}{Number of quadrature points for binary \code{\link[lme4:glmer]{lme4::glmer()}}.
+Multinomial mixed models support the Laplace approximation (1) only.}
 }
 \value{
-A mixed-effects Poisson regression model of type \code{\link[lme4]{merMod}}, specifically
-of \emph{subclass} \code{glmerMod}. See the return value for \code{\link[lme4]{glmer}}.
+An \code{mp} object as in \code{\link[=glm.mp]{glm.mp()}}, with random-effect covariances
+and diagnostics. Fitted probabilities evaluate random effects at zero.
+Use \code{\link[=glmer.mp.con]{glmer.mp.con()}} for joint comparisons.
+\code{nobs()} gives the \code{N} shown in the tables. Each retained row counts
+once, so a participant can contribute several observations.
 }
 \description{
-This function uses the multinomial-Poisson trick to analyze \strong{nominal response} data using a Poisson
-generalized linear mixed model (GLMM). The nominal response should be a factor with two or more unordered
-categories. The independent variables should have at least one within-subjects factor or numeric predictor.
-There also must be a repeated subject identifier to be used as a random factor.
+Fits a multinomial logistic regression model for repeated observations.
+Fixed effects and Gaussian random effects describe the log odds of each
+response category relative to the first factor level.
 }
 \details{
-This function should be used for nominal response data with repeated measures. In essence, it provides
-for the equivalent of \code{\link[lme4]{glmer}} with \code{family=multinomial}, were that option to
-exist. (That option does not exist, which was a key motivation for developing this function.)
+For three or more categories, \code{glmer.mp()} applies the multinomial-Poisson
+transformation described in \code{\link[=glm.mp]{glm.mp()}} at each possible value of the
+random effects. Even as participant preferences vary, the expected counts
+for each choice must sum to one. Normalizing them at this step makes
+them the category probabilities. The conditional Poisson log likelihood
+then differs from the conditional multinomial log likelihood by a
+constant that depends only on the number of choices.
 
-For polytomous response data with only between-subjects factors, use \code{\link{glm.mp}} or
-\code{\link[nnet]{multinom}}.
+\code{glmer.mp()} evaluates the resulting multinomial likelihood directly.
+\code{\link[RTMB:MakeADFun]{RTMB::MakeADFun()}} applies a Laplace approximation to the integral
+over the random effects.
 
-Users wishing to verify the correctness of \code{glmer.mp} should compare its \code{\link{Anova.mp}}
-results to \code{\link[car]{Anova}} results for models built with \code{\link[lme4]{glmer}} using
-\code{family=binomial} for dichotomous responses. The results should be similar.
+With K categories, each random term has a separate set of coefficients
+for each of the K - 1 nonreference logits. For example, with three
+categories, \code{(1 | PId)} allows two correlated intercepts per participant.
+Within a term the covariance is unrestricted. Separate terms are independent.
+For two categories, \code{glmer.mp()} uses \code{\link[lme4:glmer]{lme4::glmer()}} with the binomial family.
 
-\emph{Post hoc} pairwise comparisons for factors can be conducted with \code{\link{glmer.mp.con}}.
-}
-\note{
-It is not uncommon to receive a \code{boundary (singular) fit} message. This message can often be
-ignored provided the test output looks sensible.
+With few observations per participant, the approximation and asymptotic
+tests can be inaccurate. Check convergence and covariance boundaries.
+Consider simpler random effects when the data cannot distinguish slopes.
 
-Sometimes, \code{glmer.mp} can fail to converge. Convergence issues
-can often be remedied by changing the optimizer or its control parameters. For example, the following code
-uses the \code{bobyqa} optimizer and increases the maximum number of function evaluations to 100,000:
-
-\code{m = glmer.mp(Y ~ X + (1|PId), data=df, control=glmerControl(optimizer="bobyqa", optCtrl=list(maxfun=1e+05)))}
-
-Other available \code{optimizer} strings besides \code{"bobyqa"} include \code{"nloptwrap"}, \code{"nlminbwrap"},
-and \code{"Nelder_Mead"}. Additional optimizers are available via the \code{\link[optimx]{optimx}} library
-by passing \code{"optimx"} to \code{optimizer} and \code{method="name"} in the \code{optCtrl} parameter list.
-Eligible \emph{name}s include \code{"nlm"}, \code{"BFGS"}, and \code{"L-BFGS-B"}, among others. See the
-\code{optimizer} argument in \code{\link[lme4]{glmerControl}} and the details for \code{\link[optimx]{optimx}}
-for more information.
+\code{\link[=Anova.mp]{Anova.mp()}} uses Wald tests by default for Types II and III.
+For likelihood-ratio tests, supply \code{test.statistic = "LR"} in the
+call to \code{\link[=Anova.mp]{Anova.mp()}} or \code{\link[car:Anova]{car::Anova()}}. This requires extra model fits.
+Type I uses likelihood ratios.
 }
 \examples{
-library(multpois)
-library(car)
-library(lme4)
-library(lmerTest)
-
-## two within-subjects factors (x1,X2) with dichotomous response (Y)
-data(ws2, package="multpois")
-
-ws2$PId = factor(ws2$PId)
-ws2$Y = factor(ws2$Y)
-ws2$X1 = factor(ws2$X1)
-ws2$X2 = factor(ws2$X2)
-contrasts(ws2$X1) <- "contr.sum"
-contrasts(ws2$X2) <- "contr.sum"
-
-m1 = glmer(Y ~ X1*X2 + (1|PId), data=ws2, family=binomial)
-Anova(m1, type=3)
-
-m2 = glmer.mp(Y ~ X1*X2 + (1|PId), data=ws2) # compare
-Anova.mp(m2, type=3)
-
-## two within-subjects factors (x1,X2) with polytomous response (Y)
-data(ws3, package="multpois")
-
-ws3$PId = factor(ws3$PId)
-ws3$Y = factor(ws3$Y)
-ws3$X1 = factor(ws3$X1)
-ws3$X2 = factor(ws3$X2)
-contrasts(ws3$X1) <- "contr.sum"
-contrasts(ws3$X2) <- "contr.sum"
-
-m3 = glmer.mp(Y ~ X1*X2 + (1|PId), data=ws3)
-Anova.mp(m3, type=3)
-
+m <- glmer.mp(Y ~ X1 * X2 + (1 | PId), ws3)
+summary.mp(m)
+Anova.mp(m)
 }
 \references{
-Baker, S.G. (1994). The multinomial-Poisson transformation.
-\emph{The Statistician 43} (4), pp. 495-504. \doi{10.2307/2348134}
-
 Chen, Z. and Kuo, L. (2001). A note on the estimation of the
-multinomial logit model with random effects. \emph{The American Statistician
-55} (2), pp. 89-95. \url{https://www.jstor.org/stable/2685993}
-
-Guimaraes, P. (2004). Understanding the multinomial-Poisson
-transformation. \emph{The Stata Journal 4} (3), pp. 265-273.
-\url{https://www.stata-journal.com/article.html?article=st0069}
-
-Lee, J.Y.L., Green, P.J.,and Ryan, L.M. (2017). On the “Poisson
-trick” and its extensions for fitting multinomial regression models. \emph{arXiv
-preprint} available at \doi{10.48550/arXiv.1707.08538}
-}
-\seealso{
-\code{\link[=Anova.mp]{Anova.mp()}}, \code{\link[=glmer.mp.con]{glmer.mp.con()}}, \code{\link[=glm.mp]{glm.mp()}}, \code{\link[=glm.mp.con]{glm.mp.con()}}, \code{\link[lme4:glmer]{lme4::glmer()}}, \code{\link[lme4:lmerControl]{lme4::glmerControl()}}
-}
-\author{
-Jacob O. Wobbrock
+multinomial logit model with random effects. \emph{The American Statistician},
+55, 89-95. See Section 3.3.
 }

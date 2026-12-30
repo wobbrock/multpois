@@ -22,15 +22,9 @@ participant identifier. Participant identifiers are repeated across rows.
 }
 \examples{
 \donttest{
-library(multpois)
 data(ws3, package="multpois")
-
-ws3$PId = factor(ws3$PId)
-ws3$Y = factor(ws3$Y, levels=c("yes","no","maybe"))
-ws3$X1 = factor(ws3$X1)
-ws3$X2 = factor(ws3$X2)
-contrasts(ws3$X1) <- "contr.sum"
-contrasts(ws3$X2) <- "contr.sum"
+levels(ws3$Y)
+contrasts(ws3$X1)
 
 m = glmer.mp(Y ~ X1*X2 + (1|PId), data=ws3)
 Anova.mp(m, type=3)

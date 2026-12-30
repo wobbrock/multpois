@@ -1,203 +1,157 @@
-##
-## Anova.mp
-##
-## Author: Jacob O. Wobbrock
-##
-
-#' @title
-#' ANOVA-style results for a multinomial-Poisson model
+#' Omnibus tests across response categories
 #'
+#' @param mod An `mp` fit from [glm.mp()] or [glmer.mp()].
+#' @param type 1, 2 or 3, or the corresponding Roman numeral. Default 3.
+#' @param test.statistic `"LR"` for likelihood-ratio tests or `"Wald"` for
+#'   joint Wald tests. The default (`NULL`) uses likelihood ratios for
+#'   [glm.mp()] and for Type I, and Wald tests for Types II and III
+#'   with [glmer.mp()].
+#' @param ... Reserved for future options.
+#' @param model Original argument name, retained for named calls.
 #' @description
-#' Get ANOVA-style results for a model returned by \code{\link{glm.mp}} or \code{\link{glmer.mp}}.
-#' The output table contains chi-square results for the main effects and interactions indicated by
-#' the given model.
-#'
-#' @param model A model built by \code{\link{glm.mp}} or \code{\link{glmer.mp}}. (The underlying model
-#' will have been built by \code{\link[stats]{glm}} or \code{\link[lme4]{glmer}}, with
-#' \code{family=poisson}.)
-#'
-#' @param type In the case of a Type II or Type III ANOVA, this value will be the \code{type} parameter
-#' passed to \code{\link[car]{Anova}}. In the case of a Type I ANOVA, for models built with
-#' \code{\link{glm.mp}}, the \code{\link[stats]{anova.glm}} function will be called; for models built with
-#' \code{\link{glmer.mp}}, the \code{\link[lme4]{anova.merMod}} function will be called.
-#' The default is 3. See the details for \code{\link[car]{Anova}}.
-#'
-#' @returns An ANOVA-style table of chi-square results for models built by \code{\link{glm.mp}} or
-#' \code{\link{glmer.mp}}. See the return values for \code{\link[car]{Anova}}, \code{\link[stats]{anova.glm}},
-#' or \code{\link[lme4]{anova.merMod}}.
-#'
+#' Tests each predictor term jointly across all nonreference logits.
+#' [car::Anova()] dispatches to this same method for `mp` objects.
 #' @details
-#' For Type II or III ANOVAs, the \code{Anova.mp} function uses \code{\link[car]{Anova}} behind the scenes to
-#' produce an ANOVA-style table with chi-square results. For Type I ANOVAs, it uses
-#' \code{\link[stats]{anova.glm}} or \code{\link[lme4]{anova.merMod}}, depending on the model.
+#' Type I supports only `"LR"` in this implementation. It compares
+#' successive models as terms enter in order. Type II adjusts each term
+#' for other terms except those containing it. Type III tests the columns
+#' of a term while keeping every other column. With interactions, use sum
+#' contrasts for conventional factorial Type III tests.
 #'
-#' Users wishing to verify the correctness of these results can compare \code{\link[car]{Anova}} results
-#' for dichotomous response models built with \code{\link[stats]{glm}} or \code{\link[lme4]{glmer}} (using
-#' \code{family=binomial}) to \code{Anova.mp} results for models built with \code{\link{glm.mp}} or
-#' \code{\link{glmer.mp}}, respectively. The results should be similar.
+#' For Types II and III, choose either statistic for either model.
+#' Likelihood-ratio tests refit the required reduced models using
+#' the original observations and random-effects structure. These refits
+#' can be expensive for mixed models. Wald tests use the coefficients
+#' and covariance matrix from the full fit.
 #'
-#' Users can also compare \code{\link[car]{Anova}} results for polytomous response models built with
-#' \code{\link[nnet]{multinom}} to \code{Anova.mp} results for models built with \code{\link{glm.mp}}.
-#' Again, the results should be similar.
+#' Both tests use an approximate chi-square reference distribution.
+#' Interpret results cautiously with sparse cells, few groups, or
+#' singular random-effect covariances.
 #'
-#' To date, there is no similarly easy comparison for polytomous response models with repeated measures.
-#' This lack of options was a key motivation for developing \code{\link{glmer.mp}} in the first place.
-#'
-#' @references Baker, S.G. (1994). The multinomial-Poisson transformation.
-#' \emph{The Statistician 43} (4), pp. 495-504. \doi{10.2307/2348134}
-#'
-#' @references Chen, Z. and Kuo, L. (2001). A note on the estimation of the
-#' multinomial logit model with random effects. \emph{The American Statistician
-#' 55} (2), pp. 89-95. \url{https://www.jstor.org/stable/2685993}
-#'
-#' @references Guimaraes, P. (2004). Understanding the multinomial-Poisson
-#' transformation. \emph{The Stata Journal 4} (3), pp. 265-273.
-#' \url{https://www.stata-journal.com/article.html?article=st0069}
-#'
-#' @references Lee, J.Y.L., Green, P.J.,and Ryan, L.M. (2017). On the “Poisson
-#' trick” and its extensions for fitting multinomial regression models. \emph{arXiv
-#' preprint} available at \doi{10.48550/arXiv.1707.08538}
-#'
-#' @author Jacob O. Wobbrock
-#'
-#' @seealso [glm.mp()], [glm.mp.con()], [glmer.mp()], [glmer.mp.con()], [car::Anova()], [stats::anova.glm()], [lme4::anova.merMod()]
-#'
+#' For three or more categories, [glm.mp()] and [glmer.mp()] use the
+#' multinomial-Poisson transformation in simplified form. Each choice
+#' contributes the same additive constant to the Poisson log likelihood
+#' relative to the multinomial log likelihood. This constant cancels when
+#' comparing models fitted to the same choices. Wald tests use the fitted
+#' multinomial coefficients and their covariance directly.
+#' @return An ANOVA table with chi-square statistics, degrees of freedom,
+#'   `N` and upper-tail probabilities. `N` is the number of observations
+#'   used to fit the model from which the statistical comparison was
+#'   obtained. It counts each retained row once, as in `nobs(mod)`.
 #' @examples
-#' library(multpois)
-#'
-#' ## two between-subjects factors (X1,X2) with polytomous response (Y)
-#' data(bs3, package="multpois")
-#'
-#' bs3$PId = factor(bs3$PId)
-#' bs3$Y = factor(bs3$Y)
-#' bs3$X1 = factor(bs3$X1)
-#' bs3$X2 = factor(bs3$X2)
-#' contrasts(bs3$X1) <- "contr.sum"
-#' contrasts(bs3$X2) <- "contr.sum"
-#'
-#' m1 = glm.mp(Y ~ X1*X2, data=bs3)
-#' Anova.mp(m1, type=3)
-#'
-#' ## two within-subjects factors (X1,X2) with polytomous response (Y)
-#' data(ws3, package="multpois")
-#'
-#' ws3$PId = factor(ws3$PId)
-#' ws3$Y = factor(ws3$Y)
-#' ws3$X1 = factor(ws3$X1)
-#' ws3$X2 = factor(ws3$X2)
-#' contrasts(ws3$X1) <- "contr.sum"
-#' contrasts(ws3$X2) <- "contr.sum"
-#'
-#' m2 = glmer.mp(Y ~ X1*X2 + (1|PId), data=ws3)
-#' Anova.mp(m2, type=3)
-#'
-#' @importFrom stats model.frame
-#' @importFrom stats formula
-#' @importFrom stats pchisq
-#' @importFrom stats anova
-#'
+#' m <- glm.mp(Y ~ X1 * X2, bs3)
+#' Anova.mp(m)
+#' car::Anova(m, type = 2, test.statistic = "Wald")
+#' r <- glmer.mp(Y ~ X1 * X2 + (1 | PId), ws2)
+#' Anova.mp(r, type = 3, test.statistic = "LR")
+#' @importFrom car Anova
 #' @export Anova.mp
-Anova.mp <- function(model, type=c(3, 2, 1, "III", "II", "I"))
+#' @exportS3Method Anova mp
+Anova.mp <- function(mod, type = 3, test.statistic = NULL, ..., model = mod)
 {
-  # ensure the model is of class "glm" or "glmerMod"
-  mtype = as.list(class(model))
-  if (!any(mtype == "glm" | mtype == "glmerMod")) {
-    stop("'model' must be created by glm.mp or glmer.mp.")
-  }
-
-  # get the data frame used to create the model
-  df = model.frame(model)
-
-  # df must contain an "alt" factor column or this isn't a model built by glm.mp or glmer.mp
-  if (!exists("alt", where=df)) {
-    stop("'model' must be created by glm.mp or glmer.mp.")
-  }
-
-  # get the ANOVA type
-  type = as.character(type)
-  type = match.arg(type)
-  type = if (type %in% c(1,"I")) {1}
-  else if (type %in% c(2,"II"))  {2}
-  else if (type %in% c(3,"III")) {3}
-
-  # run the Anova
-  a = NULL
-  if (type == 1) # type I ANOVA
-  {
-    if (any(mtype == "glm")) { # glm.mp
-      a = anova(model, test="Chisq")
-
-      # insert N for Chisq result
-      a = dplyr::mutate(.data=a, .after="Df", "N"=nrow(df)/length(levels(df$alt)))
-
-      # extract the rows that are interactions with "alt"
-      a = a[grep("alt:", rownames(a), fixed=TRUE),]
-      rownames(a) = sub("alt:", "", rownames(a), fixed=TRUE)
-
-      # rename the Deviance column to be Chisq and move it first
-      colnames(a) = sub("Deviance", "Chisq", colnames(a), fixed=TRUE)
-      a = dplyr::relocate(.data=a, "Chisq", .before="Df")
-
-      # rename the Pr(>Chi) column to Pr(>Chisq) for consistency
-      colnames(a) = sub("Pr(>Chi)", "Pr(>Chisq)", colnames(a), fixed=TRUE)
-
-      # remove unwanted columns
-      a[,"Resid. Df"] = NULL
-      a[,"Resid. Dev"] = NULL
-    }
-    else if (lme4::isGLMM(model)) { # glmer.mp
-      a = anova(model, refit=FALSE)
-
-      # extract the rows that are interactions with "alt"
-      a = a[grep("alt:", rownames(a), fixed=TRUE),]
-      rownames(a) = sub("alt:", "", rownames(a), fixed=TRUE)
-
-      # rename the npar column to be Df
-      colnames(a) = sub("npar", "Df", colnames(a), fixed=TRUE)
-
-      # insert N for Chisq result
-      a = dplyr::mutate(.data=a, .after="Df", "N"=nrow(df)/length(levels(df$alt)))
-
-      # rename the F value column to be Chisq and move it first
-      colnames(a) = sub("F value", "Chisq", colnames(a), fixed=TRUE)
-      a = dplyr::relocate(.data=a, "Chisq", .before="Df")
-
-      # add a p-value column
-      a = dplyr::mutate(.data=a, .after="N", "Pr(>Chisq)"=1-pchisq(a$Chisq,a$Df))
-
-      # remove unwanted columns
-      a[,"Sum Sq"] = NULL
-      a[,"Mean Sq"] = NULL
-    }
-    else {
+    if (!inherits(model, "mp"))
       stop("'model' must be created by glm.mp or glmer.mp.")
+    check_dots(list(...))
+    type <- match.arg(as.character(type), c("1", "2", "3", "I", "II", "III"))
+    type <- match(type, c("1", "2", "3", "I", "II", "III"))
+    if (type > 3L)
+      type <- type - 3L
+
+    if (is.null(test.statistic))
+        test.statistic <- if (model$mixed && type != 1L) "Wald" else "LR"
+    if (!is.character(test.statistic) || length(test.statistic) != 1L || !test.statistic %in% c("LR", "Wald"))
+        stop("'test.statistic' must be \"LR\", \"Wald\" or NULL.")
+    wald <- test.statistic == "Wald"
+    if (type == 1L && wald)
+        stop("Type I supports only test.statistic = \"LR\". Sequential Wald tests are not implemented.")
+
+    tt <- model$terms
+    labs <- attr(tt, "term.labels")
+    assign <- attr(model$X, "assign")
+    factors <- attr(tt, "factors") != 0
+    k <- nrow(model$coefficients)
+    df <- k * tabulate(assign, nbins = length(labs))
+    stat <- numeric(length(labs))
+    if (length(labs) && type == 1L) {
+        ll <- vapply(0:length(labs), function(j) {
+            return (subset_likelihood(model, assign <= j))
+        }, numeric(1L))
+        stat <- 2 * diff(ll)
+    } else {
+        for (j in seq_along(labs)) {
+            higher <- integer()
+            if (type == 2L) {
+                contains <- apply(factors[factors[, j], , drop = FALSE], 2L, all)
+                higher <- setdiff(which(contains), j)
+            }
+            if (wald) {
+                index <- rep(assign, k)
+                I <- diag(length(index))
+                L <- I[index == j, , drop = FALSE]
+                # Remove the component correlated with higher-order terms.
+                if (length(higher)) {
+                    H <- I[index %in% higher, , drop = FALSE]
+                    V <- model$vcov
+                    check_information(V)
+                    L <- L - L %*% V %*% t(H) %*% solve(H %*% V %*% t(H), H)
+                }
+                stat[j] <- joint_test(model, L)
+            } else {
+                keep <- !assign %in% higher
+                stat[j] <- 2*(subset_likelihood(model, keep) - subset_likelihood(model, keep & assign != j))
+            }
+        }
     }
-    # make our output message the same as for the Type II and III tests
-    DV = formula(model)[[2]]
-    attr(a, "heading") = paste0("Analysis of Deviance Table (Type I tests)\n\nResponse: ",
-                                DV, "\nvia the multinomial-Poisson trick")
-  }
-  else # type II or III ANOVA
-  {
-    a = car::Anova(model, type)
+    if (any(stat < -1e-5))
+        stop("A reduced model fitted better than the full model. Check convergence.")
+    stat <- pmax(stat, 0)
 
-    # update our output heading
-    attr(a, "heading")[3] = "via the multinomial-Poisson trick"
-    h = attr(a, "heading") # save
+    out <- data.frame(
+      Chisq = stat,
+      Df = df,
+      N = rep(length(model$y), length(labs)),
+      "Pr(>Chisq)" = stats::pchisq(stat, df, lower.tail = FALSE),
+      check.names = FALSE,
+      row.names = labs
+    )
 
-    # insert N for chisq result
-    a = dplyr::mutate(.data=a, .after="Df", "N"=nrow(df)/length(levels(df$alt)))
-
-    # extract the rows that are interactions with "alt"
-    a = a[grep("alt:", rownames(a), fixed=TRUE),]
-    rownames(a) = sub("alt:", "", rownames(a), fixed=TRUE)
-
-    # make consistent
-    colnames(a)[1] = "Chisq"
-
-    attr(a, "heading") = h # restore
-  }
-  return (a)
+    label <- if (wald) "Wald" else "likelihood-ratio"
+    class(out) <- c("anova", "data.frame")
+    attr(out, "heading") <- c(paste("Type", c("I", "II", "III")[type], label, "tests"),
+                              paste("Response:", model$response),
+                              model$diagnostics)
+    return (out)
 }
 
+subset_likelihood <- function(model, keep)
+{
+    if (all(keep))
+      return (model$logLik)
 
+    X <- model$X[, keep, drop = FALSE]
+
+    fit <- if (!model$mixed) {
+      fit_fixed
+    } else if (nlevels(model$y) == 2L) {
+        fit_binary_mixed
+    } else {
+      fit_multi_mixed
+    }
+
+    return (fit(model, X, inference = FALSE)$ll)
+}
+
+check_information <- function(V)
+{
+    if (any(!is.finite(V)))
+      stop("No reliable covariance matrix for Wald inference.")
+    return (invisible(NULL))
+}
+
+joint_test <- function(model, L)
+{
+    check_information(model$vcov)
+    delta <- L %*% c(t(model$coefficients))
+    S <- L %*% model$vcov %*% t(L)
+    return (drop(crossprod(delta, solve(S, delta))))
+}

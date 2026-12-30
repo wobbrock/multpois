@@ -1,3 +1,34 @@
+# multpois 0.4.0
+
+* **Breaking change.** Refit saved models. Both fitting functions now return
+  an `mp` object. Code that accessed Poisson coefficients, model slots,
+  expanded rows or methods specific to `glm` or `glmerMod` needs updating.
+* `glm.mp()` preserves each choice total for additive models, numeric
+  predictors and reduced models as well as full factorial designs.
+* `glmer.mp()` uses binomial `lme4::glmer()` for two categories and fits
+  normalized multinomial probabilities with Gaussian random effects via
+  RTMB for three or more. Inspect diagnostics before interpreting results.
+  Estimates and tests can differ from 0.3.3.
+* `summary.mp()` and `summary()` report category-specific coefficients and
+  standard errors relative to the first level of the response factor.
+  `fitted()` returns probabilities at zero random effects.
+* `Anova.mp()` and `car::Anova()` now accept `test.statistic = "LR"` or
+  `"Wald"` for Types II and III. The defaults remain likelihood-ratio
+  tests for independent observations and joint Wald tests for mixed
+  models. Type I uses sequential likelihood-ratio tests only.
+* The pairwise functions compare distributions using the full fit.
+  They accept both `X1 * X2` and `pairwise ~ X1 * X2`, support grouping
+  with `by` or `pairwise ~ X1 | X2`, and use `at` to set predictor values.
+  Adjustment covers all returned comparisons together. `N` counts the
+  original analysis rows.
+* Missing values in frequency weights follow the same `na.action` policy
+  as missing responses and predictors.
+* Pairwise comparisons require the exported `emmeans::linfct()` function.
+  This release requires `emmeans` 1.11.0 or later and R 4.1.0 or later.
+* Optional fitting arguments are now explicit. See `?glmer.mp` for optimizer
+  settings. Pass these at fitting time. Pairwise functions forward additional
+  options to `emmeans()`. Unsupported fitting arguments raise an error.
+
 # multpois 0.3.3
 
 Patch:

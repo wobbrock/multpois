@@ -1,5 +1,5 @@
-## code to prepare `.\inst\extdata\ws2.csv` dataset goes here
-ws2 <- read.csv(".\\inst\\extdata\\ws2.csv")
+# Recreate the ws2 dataset from the package root.
+ws2 <- read.csv("inst/extdata/ws2.csv")
 ws2$PId = factor(ws2$PId)
 ws2$Y = factor(ws2$Y, levels=c("yes","no"))
 ws2$X1 = factor(ws2$X1)

@@ -5,7 +5,7 @@
 # expect_false
 
 ###
-test_that("require a glm or glmerMod model", {
+test_that("Anova.mp rejects ordinary linear models fitted with lm", {
   set.seed(123)
   a = sample(c("yes","no"), size=30, replace=TRUE, prob=c(0.3, 0.7))
   b = sample(c("yes","no"), size=30, replace=TRUE, prob=c(0.7, 0.3))
@@ -22,7 +22,7 @@ test_that("require a glm or glmerMod model", {
 })
 
 ###
-test_that("require a model with an alt factor", {
+test_that("Anova.mp rejects binomial models fitted directly with glm or glmer", {
   set.seed(123)
   a = sample(c("yes","no"), size=30, replace=TRUE, prob=c(0.3, 0.7))
   b = sample(c("yes","no"), size=30, replace=TRUE, prob=c(0.7, 0.3))
@@ -94,10 +94,11 @@ test_that("type I: match p-values for one-way within-Ss.", {
     suppressWarnings({
       m1 = lme4::glmer(Y ~ X + (1|PId), data=df, family=binomial)
       m2 = glmer.mp(Y ~ X + (1|PId), data=df)
-      a1 = anova(m1, refit=FALSE)
+      null = lme4::glmer(Y ~ 1 + (1|PId), data=df, family=binomial)
+      lr = 2 * as.numeric(logLik(m1) - logLik(null))
       a2 = Anova.mp(m2, type=1)
-      a1.pvalue = 1-pchisq(a1$`F value`,a1$npar)
-      expect_true(abs(a1.pvalue - a2$`Pr(>Chisq)`) <= 0.10)
+      expect_equal(a2$Chisq, lr, tolerance=1e-5)
+      expect_equal(a2[[4]], pchisq(lr, 1, lower.tail=FALSE), tolerance=1e-5)
     })
   })
 })
@@ -119,14 +120,14 @@ test_that("type I: match p-values for two-way within-Ss.", {
     suppressWarnings({
       m1 = lme4::glmer(Y ~ X1*X2 + (1|PId), data=df, family=binomial)
       m2 = glmer.mp(Y ~ X1*X2 + (1|PId), data=df)
-      a1 = anova(m1, refit=FALSE)
+      null = lme4::glmer(Y ~ 1 + (1|PId), data=df, family=binomial)
+      first = lme4::glmer(Y ~ X1 + (1|PId), data=df, family=binomial)
+      both = lme4::glmer(Y ~ X1 + X2 + (1|PId), data=df, family=binomial)
+      lr = 2 * diff(vapply(list(null, first, both, m1),
+                           function(m) return (as.numeric(logLik(m))), numeric(1)))
       a2 = Anova.mp(m2, type=1)
-      a1.pvalue.1 = 1-pchisq(a1$`F value`[1], a1$npar[1])
-      a1.pvalue.2 = 1-pchisq(a1$`F value`[2], a1$npar[2])
-      a1.pvalue.3 = 1-pchisq(a1$`F value`[3], a1$npar[3])
-      expect_true(abs(a1.pvalue.1 - a2$`Pr(>Chisq)`[1]) <= 0.10) #X1
-      expect_true(abs(a1.pvalue.2 - a2$`Pr(>Chisq)`[2]) <= 0.10) #X2
-      expect_true(abs(a1.pvalue.3 - a2$`Pr(>Chisq)`[3]) <= 0.10) #X1:X2
+      expect_equal(a2$Chisq, lr, tolerance=1e-5)
+      expect_equal(a2[[4]], pchisq(lr, 1, lower.tail=FALSE), tolerance=1e-5)
     })
   })
 })
@@ -146,14 +147,14 @@ test_that("type I: match p-values for split-plot design", {
     suppressWarnings({
       m1 = lme4::glmer(Y ~ X1*X2 + (1|PId), data=df, family=binomial)
       m2 = glmer.mp(Y ~ X1*X2 + (1|PId), data=df)
-      a1 = anova(m1, refit=FALSE)
+      null = lme4::glmer(Y ~ 1 + (1|PId), data=df, family=binomial)
+      first = lme4::glmer(Y ~ X1 + (1|PId), data=df, family=binomial)
+      both = lme4::glmer(Y ~ X1 + X2 + (1|PId), data=df, family=binomial)
+      lr = 2 * diff(vapply(list(null, first, both, m1),
+                           function(m) return (as.numeric(logLik(m))), numeric(1)))
       a2 = Anova.mp(m2, type=1)
-      a1.pvalue.1 = 1-pchisq(a1$`F value`[1], a1$npar[1])
-      a1.pvalue.2 = 1-pchisq(a1$`F value`[2], a1$npar[2])
-      a1.pvalue.3 = 1-pchisq(a1$`F value`[3], a1$npar[3])
-      expect_true(abs(a1.pvalue.1 - a2$`Pr(>Chisq)`[1]) <= 0.10) #X1
-      expect_true(abs(a1.pvalue.2 - a2$`Pr(>Chisq)`[2]) <= 0.10) #X2
-      expect_true(abs(a1.pvalue.3 - a2$`Pr(>Chisq)`[3]) <= 0.10) #X1:X2
+      expect_equal(a2$Chisq, lr, tolerance=1e-5)
+      expect_equal(a2[[4]], pchisq(lr, 1, lower.tail=FALSE), tolerance=1e-5)
     })
   })
 })

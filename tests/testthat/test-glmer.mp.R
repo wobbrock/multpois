@@ -117,7 +117,7 @@ test_that("correctly handle missing rows", {
     Y = factor(c(a,b))
   )
   r = sample.int(nrow(df), 10) # rows to remove
-  df = dplyr::filter(.data=df, !dplyr::row_number() %in% r) # remove rows
+  df = df[-r, , drop=FALSE] # remove rows
   suppressMessages({
     suppressWarnings({
       m1 = lme4::glmer(Y ~ X + (1|PId), data=df, family=binomial)

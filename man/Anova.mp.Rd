@@ -2,97 +2,62 @@
 % Please edit documentation in R/Anova.mp.R
 \name{Anova.mp}
 \alias{Anova.mp}
-\title{ANOVA-style results for a multinomial-Poisson model}
+\title{Omnibus tests across response categories}
 \usage{
-Anova.mp(model, type = c(3, 2, 1, "III", "II", "I"))
+\method{Anova}{mp}(mod, type = 3, test.statistic = NULL, ..., model = mod)
 }
 \arguments{
-\item{model}{A model built by \code{\link{glm.mp}} or \code{\link{glmer.mp}}. (The underlying model
-will have been built by \code{\link[stats]{glm}} or \code{\link[lme4]{glmer}}, with
-\code{family=poisson}.)}
+\item{mod}{An \code{mp} fit from \code{\link[=glm.mp]{glm.mp()}} or \code{\link[=glmer.mp]{glmer.mp()}}.}
 
-\item{type}{In the case of a Type II or Type III ANOVA, this value will be the \code{type} parameter
-passed to \code{\link[car]{Anova}}. In the case of a Type I ANOVA, for models built with
-\code{\link{glm.mp}}, the \code{\link[stats]{anova.glm}} function will be called; for models built with
-\code{\link{glmer.mp}}, the \code{\link[lme4]{anova.merMod}} function will be called.
-The default is 3. See the details for \code{\link[car]{Anova}}.}
+\item{type}{1, 2 or 3, or the corresponding Roman numeral. Default 3.}
+
+\item{test.statistic}{\code{"LR"} for likelihood-ratio tests or \code{"Wald"} for
+joint Wald tests. The default (\code{NULL}) uses likelihood ratios for
+\code{\link[=glm.mp]{glm.mp()}} and for Type I, and Wald tests for Types II and III
+with \code{\link[=glmer.mp]{glmer.mp()}}.}
+
+\item{...}{Reserved for future options.}
+
+\item{model}{Original argument name, retained for named calls.}
 }
 \value{
-An ANOVA-style table of chi-square results for models built by \code{\link{glm.mp}} or
-\code{\link{glmer.mp}}. See the return values for \code{\link[car]{Anova}}, \code{\link[stats]{anova.glm}},
-or \code{\link[lme4]{anova.merMod}}.
+An ANOVA table with chi-square statistics, degrees of freedom,
+\code{N} and upper-tail probabilities. \code{N} is the number of observations
+used to fit the model from which the statistical comparison was
+obtained. It counts each retained row once, as in \code{nobs(mod)}.
 }
 \description{
-Get ANOVA-style results for a model returned by \code{\link{glm.mp}} or \code{\link{glmer.mp}}.
-The output table contains chi-square results for the main effects and interactions indicated by
-the given model.
+Tests each predictor term jointly across all nonreference logits.
+\code{\link[car:Anova]{car::Anova()}} dispatches to this same method for \code{mp} objects.
 }
 \details{
-For Type II or III ANOVAs, the \code{Anova.mp} function uses \code{\link[car]{Anova}} behind the scenes to
-produce an ANOVA-style table with chi-square results. For Type I ANOVAs, it uses
-\code{\link[stats]{anova.glm}} or \code{\link[lme4]{anova.merMod}}, depending on the model.
+Type I supports only \code{"LR"} in this implementation. It compares
+successive models as terms enter in order. Type II adjusts each term
+for other terms except those containing it. Type III tests the columns
+of a term while keeping every other column. With interactions, use sum
+contrasts for conventional factorial Type III tests.
 
-Users wishing to verify the correctness of these results can compare \code{\link[car]{Anova}} results
-for dichotomous response models built with \code{\link[stats]{glm}} or \code{\link[lme4]{glmer}} (using
-\code{family=binomial}) to \code{Anova.mp} results for models built with \code{\link{glm.mp}} or
-\code{\link{glmer.mp}}, respectively. The results should be similar.
+For Types II and III, choose either statistic for either model.
+Likelihood-ratio tests refit the required reduced models using
+the original observations and random-effects structure. These refits
+can be expensive for mixed models. Wald tests use the coefficients
+and covariance matrix from the full fit.
 
-Users can also compare \code{\link[car]{Anova}} results for polytomous response models built with
-\code{\link[nnet]{multinom}} to \code{Anova.mp} results for models built with \code{\link{glm.mp}}.
-Again, the results should be similar.
+Both tests use an approximate chi-square reference distribution.
+Interpret results cautiously with sparse cells, few groups, or
+singular random-effect covariances.
 
-To date, there is no similarly easy comparison for polytomous response models with repeated measures.
-This lack of options was a key motivation for developing \code{\link{glmer.mp}} in the first place.
+For three or more categories, \code{\link[=glm.mp]{glm.mp()}} and \code{\link[=glmer.mp]{glmer.mp()}} use the
+multinomial-Poisson transformation in simplified form. Each choice
+contributes the same additive constant to the Poisson log likelihood
+relative to the multinomial log likelihood. This constant cancels when
+comparing models fitted to the same choices. Wald tests use the fitted
+multinomial coefficients and their covariance directly.
 }
 \examples{
-library(multpois)
-
-## two between-subjects factors (X1,X2) with polytomous response (Y)
-data(bs3, package="multpois")
-
-bs3$PId = factor(bs3$PId)
-bs3$Y = factor(bs3$Y)
-bs3$X1 = factor(bs3$X1)
-bs3$X2 = factor(bs3$X2)
-contrasts(bs3$X1) <- "contr.sum"
-contrasts(bs3$X2) <- "contr.sum"
-
-m1 = glm.mp(Y ~ X1*X2, data=bs3)
-Anova.mp(m1, type=3)
-
-## two within-subjects factors (X1,X2) with polytomous response (Y)
-data(ws3, package="multpois")
-
-ws3$PId = factor(ws3$PId)
-ws3$Y = factor(ws3$Y)
-ws3$X1 = factor(ws3$X1)
-ws3$X2 = factor(ws3$X2)
-contrasts(ws3$X1) <- "contr.sum"
-contrasts(ws3$X2) <- "contr.sum"
-
-m2 = glmer.mp(Y ~ X1*X2 + (1|PId), data=ws3)
-Anova.mp(m2, type=3)
-
-}
-\references{
-Baker, S.G. (1994). The multinomial-Poisson transformation.
-\emph{The Statistician 43} (4), pp. 495-504. \doi{10.2307/2348134}
-
-Chen, Z. and Kuo, L. (2001). A note on the estimation of the
-multinomial logit model with random effects. \emph{The American Statistician
-55} (2), pp. 89-95. \url{https://www.jstor.org/stable/2685993}
-
-Guimaraes, P. (2004). Understanding the multinomial-Poisson
-transformation. \emph{The Stata Journal 4} (3), pp. 265-273.
-\url{https://www.stata-journal.com/article.html?article=st0069}
-
-Lee, J.Y.L., Green, P.J.,and Ryan, L.M. (2017). On the “Poisson
-trick” and its extensions for fitting multinomial regression models. \emph{arXiv
-preprint} available at \doi{10.48550/arXiv.1707.08538}
-}
-\seealso{
-\code{\link[=glm.mp]{glm.mp()}}, \code{\link[=glm.mp.con]{glm.mp.con()}}, \code{\link[=glmer.mp]{glmer.mp()}}, \code{\link[=glmer.mp.con]{glmer.mp.con()}}, \code{\link[car:Anova]{car::Anova()}}, \code{\link[stats:anova.glm]{stats::anova.glm()}}, \code{\link[lme4:merMod-class]{lme4::anova.merMod()}}
-}
-\author{
-Jacob O. Wobbrock
+m <- glm.mp(Y ~ X1 * X2, bs3)
+Anova.mp(m)
+car::Anova(m, type = 2, test.statistic = "Wald")
+r <- glmer.mp(Y ~ X1 * X2 + (1 | PId), ws2)
+Anova.mp(r, type = 3, test.statistic = "LR")
 }

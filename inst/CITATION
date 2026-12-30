@@ -1,9 +1,11 @@
-year <- sub("-.*", "", meta$Date)
+date <- meta[["Date/Publication"]]
+if (is.null(date)) date <- meta[["Date"]]
+year <- if (is.null(date)) "2026" else sub("-.*", "", date)
 note <- sprintf("R package version %s", meta$Version)
 
 bibentry(
   bibtype  = "Manual",
-  title    = "{multpois}: Analyze Nominal Response Data with the Multinomial-Poisson Trick",
+  title    = paste0("{multpois}: ", meta[["Title"]]),
   author   = person("Jacob O.", "Wobbrock"),
   year     = year,
   note     = note,

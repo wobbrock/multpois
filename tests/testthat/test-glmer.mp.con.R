@@ -5,7 +5,7 @@
 # expect_false
 
 ###
-test_that("require the pairwise keyword", {
+test_that("glmer.mp.con requires pairwise on the left when using a formula", {
   set.seed(123)
   a = sample(c("yes","no"), size=30, replace=TRUE, prob=c(0.3, 0.7))
   b = sample(c("yes","no"), size=30, replace=TRUE, prob=c(0.7, 0.3))
@@ -21,7 +21,7 @@ test_that("require the pairwise keyword", {
 })
 
 ###
-test_that("require a glmerMod model", {
+test_that("glmer.mp.con rejects linear mixed models fitted with lmer", {
   set.seed(123)
   a = sample(c("yes","no"), size=30, replace=TRUE, prob=c(0.3, 0.7))
   b = sample(c("yes","no"), size=30, replace=TRUE, prob=c(0.7, 0.3))
@@ -38,7 +38,7 @@ test_that("require a glmerMod model", {
 })
 
 ###
-test_that("require a model with an alt factor", {
+test_that("glmer.mp.con rejects binomial models fitted directly with glmer", {
   set.seed(123)
   a = sample(c("yes","no"), size=30, replace=TRUE, prob=c(0.3, 0.7))
   b = sample(c("yes","no"), size=30, replace=TRUE, prob=c(0.7, 0.3))
@@ -61,13 +61,13 @@ test_that("ensure all contrast terms are in model", {
   df = data.frame(
     PId = factor(rep(1:30, times=2)),
     X1 = factor(c(rep("a",30), rep("b",30))),
-    X2 = factor(c(rep("c",20), rep("d",20), rep("e",20))),
+    X2 = factor(rep(c("c","d","e"), each=10, times=2)),
     X3 = factor(c(rep("f",15), rep("g",15), rep("h",15), rep("i",15))),
     Y = factor(c(a,b))
   )
   suppressMessages({
     m = glmer.mp(Y ~ X1*X2 + (1|PId), data=df)
-    expect_error(glmer.mp.con(m, pairwise ~ X3, adjust="none"), "'formula' terms must be present in 'model'.")
+    expect_error(glmer.mp.con(m, pairwise ~ X1*X3, adjust="none"), "'formula' terms must be present in 'model'.")
   })
 })
 

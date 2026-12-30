@@ -3,7 +3,7 @@
 \docType{data}
 \name{icecream}
 \alias{icecream}
-\title{Mixed factorial 2×2 design with polytomous response data}
+\title{Mixed factorial 2×4 design with polytomous response data}
 \format{
 A data frame with 160 observations on the following 4 variables:
 \describe{
@@ -28,19 +28,13 @@ four times, once for each season.
 }
 \examples{
 \donttest{
-library(multpois)
 data(icecream, package="multpois")
-
-icecream$PId = factor(icecream$PId)
-icecream$Pref = factor(icecream$Pref, levels=c("vanilla","chocolate","strawberry"))
-icecream$Age = factor(icecream$Age, levels=c("adult","child"))
-icecream$Season = factor(icecream$Season, levels=c("fall","winter","spring","summer"))
-contrasts(icecream$Age) <- "contr.sum"
-contrasts(icecream$Season) <- "contr.sum"
+levels(icecream$Pref)
+contrasts(icecream$Season)
 
 m = glmer.mp(Pref ~ Age*Season + (1|PId), data=icecream)
 Anova.mp(m, type=3)
-glmer.mp.con(m, pairwise ~ Age*Season, adjust="holm")
+glmer.mp.con(m, pairwise ~ Age | Season, adjust="holm")
 }
 
 }

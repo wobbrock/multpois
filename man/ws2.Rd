@@ -21,15 +21,9 @@ Factor \code{X1} has levels \code{\{a, b\}}, and factor \code{X2} has levels
 Participant identifiers are repeated across rows.
 }
 \examples{
-library(multpois)
 data(ws2, package="multpois")
-
-ws2$PId = factor(ws2$PId)
-ws2$Y = factor(ws2$Y, levels=c("yes","no"))
-ws2$X1 = factor(ws2$X1)
-ws2$X2 = factor(ws2$X2)
-contrasts(ws2$X1) <- "contr.sum"
-contrasts(ws2$X2) <- "contr.sum"
+levels(ws2$Y)
+contrasts(ws2$X1)
 
 m = glmer.mp(Y ~ X1*X2 + (1|PId), data=ws2)
 Anova.mp(m, type=3)

@@ -1,5 +1,5 @@
-## code to prepare `.\inst\extdata\bs2.csv` dataset goes here
-bs2 <- read.csv(".\\inst\\extdata\\bs2.csv")
+# Recreate the bs2 dataset from the package root.
+bs2 <- read.csv("inst/extdata/bs2.csv")
 bs2$PId = factor(bs2$PId)
 bs2$Y = factor(bs2$Y, levels=c("yes","no"))
 bs2$X1 = factor(bs2$X1)
