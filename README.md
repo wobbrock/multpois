@@ -125,3 +125,9 @@ versions. Use `summary()`, `coef()`, `vcov()`, `fitted()` and `car::Anova()`
 on the new objects. The pairwise functions also accept `pairwise ~ X1 * X2`.
 See `vignette("multpois", package = "multpois")` for interpretation, limits
 and worked examples.
+
+## License
+
+multpois is licensed under the GNU General Public License,
+version 2 or later (GPL-2.0-or-later). See [LICENSE](LICENSE)
+for details.
