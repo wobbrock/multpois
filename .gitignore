@@ -1,0 +1,13 @@
+/.ignore/
+/.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+.Renviron
+.DS_Store
+Thumbs.db
+/cran-comments.md
+/*.Rcheck/
+/*.tar.gz
+/*.zip
+/tests/testthat/_snaps/*.new.*
