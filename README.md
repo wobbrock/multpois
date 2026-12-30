@@ -128,6 +128,8 @@ and worked examples.
 
 ## License
 
+Copyright (C) 2024-2026 Jacob O. Wobbrock
+
 multpois is licensed under the GNU General Public License,
 version 2 or later (GPL-2.0-or-later). See [LICENSE](LICENSE)
 for details.
